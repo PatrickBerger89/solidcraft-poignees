@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "poignees",
+  "name": "Poignées et boutons / Handles and knobs",
+  "kind": "plugin",
+  "version": "1.0.0",
+  "licence": "MIT",
+  "min_app_version": "0.51.0",
+  "summary": "Drawer handles, cabinet knobs, clamping knobs for a screw head or a nut, and shaft knobs for a round or D shaft.",
+  "description": "README.md",
+  "category": "home",
+  "tags": [
+    "handle",
+    "knob",
+    "drawer",
+    "clamping-knob",
+    "potentiometer",
+    "3d-printing",
+    "parametric"
+  ],
+  "permissions": [
+    "commands:browser",
+    "commands:component",
+    "commands:document",
+    "commands:occurrence",
+    "commands:plugin",
+    "commands:solid",
+    "commands:timeline"
+  ],
+  "files": [
+    {
+      "asset": "poignees-1.0.0.zip",
+      "role": "package"
+    },
+    {
+      "path": "images/couverture.png",
+      "role": "image"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[package]
+name = "poignees"
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+description = "Poignées et boutons / Handles and knobs, un plugin SolidCraft : poignées de tiroir et boutons à imprimer"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[example]]
+name = "poignees-manifest"
+path = "examples/manifest.rs"
+
+[dependencies]
+omicore.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wit-bindgen.workspace = true
+
+[dev-dependencies]
+omicore = { workspace = true, features = ["fake"] }

@@ -1,0 +1,12 @@
+{
+  "entry": "poignee",
+  "description": "poignee-ecrou-plate",
+  "params": {
+    "hold": "nut",
+    "section": "flat",
+    "spacing": 128,
+    "room": 30,
+    "width": 14
+  },
+  "expect": {}
+}

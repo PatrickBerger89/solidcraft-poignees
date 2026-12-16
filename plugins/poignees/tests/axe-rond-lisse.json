@@ -1,0 +1,14 @@
+{
+  "entry": "poignee",
+  "description": "axe-rond-lisse",
+  "params": {
+    "kind": "dial",
+    "shaft": "round",
+    "dial_grip": "plain",
+    "shaft_d": 4,
+    "dial_d": 15,
+    "dial_h": 12,
+    "depth": 8
+  },
+  "expect": {}
+}

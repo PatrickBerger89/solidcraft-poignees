@@ -1,0 +1,12 @@
+{
+  "entry": "poignee",
+  "description": "serrage-3-lobes",
+  "params": {
+    "kind": "clamp",
+    "lobes": 3,
+    "clamp_size": "M4",
+    "clamp_d": 30,
+    "clamp_h": 10
+  },
+  "expect": {}
+}

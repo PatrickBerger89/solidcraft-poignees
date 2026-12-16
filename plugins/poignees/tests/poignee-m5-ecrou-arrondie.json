@@ -1,0 +1,11 @@
+{
+  "entry": "poignee",
+  "description": "poignee-m5-ecrou-arrondie",
+  "params": {
+    "hold": "nut",
+    "screw": "M5",
+    "spacing": 160,
+    "width": 16
+  },
+  "expect": {}
+}

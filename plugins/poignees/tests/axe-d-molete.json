@@ -1,0 +1,8 @@
+{
+  "entry": "poignee",
+  "description": "axe-d-molete",
+  "params": {
+    "kind": "dial"
+  },
+  "expect": {}
+}

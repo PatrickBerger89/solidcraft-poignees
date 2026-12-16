@@ -1,0 +1,8 @@
+{
+  "entry": "poignee",
+  "description": "serrage-lobes",
+  "params": {
+    "kind": "clamp"
+  },
+  "expect": {}
+}

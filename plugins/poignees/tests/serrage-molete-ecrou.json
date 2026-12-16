@@ -1,0 +1,13 @@
+{
+  "entry": "poignee",
+  "description": "serrage-molete-ecrou",
+  "params": {
+    "kind": "clamp",
+    "clamp_grip": "knurl",
+    "clamp_hold": "nut",
+    "clamp_size": "M8",
+    "clamp_d": 40,
+    "clamp_h": 16
+  },
+  "expect": {}
+}

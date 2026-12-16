@@ -1,0 +1,12 @@
+{
+  "entry": "poignee",
+  "description": "bouton-champignon-ecrou",
+  "params": {
+    "kind": "knob",
+    "knob_shape": "mushroom",
+    "hold": "nut",
+    "knob_d": 35,
+    "knob_h": 30
+  },
+  "expect": {}
+}

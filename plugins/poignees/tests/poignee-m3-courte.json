@@ -1,0 +1,11 @@
+{
+  "entry": "poignee",
+  "description": "poignee-m3-courte",
+  "params": {
+    "screw": "M3",
+    "spacing": 64,
+    "room": 20,
+    "width": 10
+  },
+  "expect": {}
+}

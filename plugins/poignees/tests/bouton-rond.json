@@ -1,0 +1,8 @@
+{
+  "entry": "poignee",
+  "description": "bouton-rond",
+  "params": {
+    "kind": "knob"
+  },
+  "expect": {}
+}

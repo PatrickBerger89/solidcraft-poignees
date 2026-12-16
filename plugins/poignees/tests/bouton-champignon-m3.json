@@ -1,0 +1,12 @@
+{
+  "entry": "poignee",
+  "description": "bouton-champignon-m3",
+  "params": {
+    "kind": "knob",
+    "knob_shape": "mushroom",
+    "screw": "M3",
+    "knob_d": 22,
+    "knob_h": 20
+  },
+  "expect": {}
+}

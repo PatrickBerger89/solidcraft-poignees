@@ -1,0 +1,11 @@
+{
+  "entry": "poignee",
+  "description": "serrage-rond",
+  "params": {
+    "kind": "clamp",
+    "clamp_grip": "plain",
+    "clamp_size": "M10",
+    "clamp_d": 45
+  },
+  "expect": {}
+}

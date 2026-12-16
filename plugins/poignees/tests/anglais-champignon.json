@@ -1,0 +1,10 @@
+{
+  "entry": "poignee",
+  "description": "anglais-champignon",
+  "params": {
+    "lang": "en",
+    "kind_en": "knob",
+    "knob_shape_en": "mushroom"
+  },
+  "expect": {}
+}
