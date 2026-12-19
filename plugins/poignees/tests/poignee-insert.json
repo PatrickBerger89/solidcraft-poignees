@@ -1,0 +1,8 @@
+{
+  "entry": "poignee",
+  "description": "poignee-insert",
+  "params": {
+    "hold": "insert"
+  },
+  "expect": {}
+}

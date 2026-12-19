@@ -24,6 +24,8 @@ THREADS = {"M3": (3.0, 0.5, 5.5, 2.4, 2.0), "M4": (4.0, 0.7, 7.0, 3.2, 2.8), "M5
            "M6": (6.0, 1.0, 10.0, 5.2, 4.0), "M8": (8.0, 1.25, 13.0, 6.8, 5.3), "M10": (10.0, 1.5, 16.0, 8.4, 6.4)}
 PLAY, SHAFT_PLAY, WALL, BAR, BEFORE_NUT, NUT_Z = 0.3, 0.1, 2.0, 8.0, 4.0, 4.0
 MARK_W, MARK_D, FLUTE, FLUTE_PITCH = 1.2, 0.8, 0.9, 3.5
+INSERTS = {"M3": (4.6, 5.7, 4.0), "M4": (6.3, 8.1, 5.6), "M5": (7.1, 9.5, 6.4)}  # diamètre, longueur, trou
+INSERT_ROOM = 1.0
 COS30 = math.cos(math.radians(30))
 DELTA = (10 - 3 * math.pi) / (3 * (4 - math.pi))  # le centre du copeau d'un arrondi, en rayons
 
@@ -78,8 +80,9 @@ def rod(r, base, axis, length, name="objet", op="new"):
 
 def pull(p):
     d, pitch, s, m, _ = THREADS[p["screw"]]
-    nut = p["hold"] == "nut"
-    foot = max((s + PLAY + 2 * WALL) if nut else (d + 6.0), 12.0)
+    nut, ins = p["hold"] == "nut", p["hold"] == "insert"
+    od, il, ih = INSERTS[p["screw"]]
+    foot = max((s + PLAY + 2 * WALL) if nut else (od + 2 * WALL) if ins else (d + 6.0), 12.0)
     c, w, room = p["spacing"] / 2, p["width"], p["room"]
     reach = room + BAR
     xo, xi = c + foot / 2, c - foot / 2
@@ -89,16 +92,23 @@ def pull(p):
     area = 2 * xo * reach - 2 * xi * room + 2 * ri * ri * k - 2 * ro * ro * k
     v = area * w
     r = min(w * 0.5, BAR * 0.5 - 0.3, foot * 0.5 - 0.3)
-    hole = d + PLAY if nut else d - pitch
+    hole = d + PLAY if nut or ins else d - pitch
     rh = hole / 2
+    wide = ih / 2 if ins else rh
     if p["section"] == "round":
         a = r * r * k
         straight = 2 * (reach - ro) + 2 * (xo - ro) + 2 * (room - ri) + 2 * (xi - ri)
         v -= a * straight + 2 * a * (math.pi / 2) * (ro - DELTA * r) + 2 * a * (math.pi / 2) * (ri + DELTA * r)
-        assert w / 2 + rh < w - r, "le trou passe sous l'arrondi"
+        # Le trou ne touche pas les arrondis : il n'entre pas dans le coin qu'un arrondi ôte
+        # (au-delà de foot/2 − r en largeur et de w − r en hauteur), ou il y reste dans son cercle.
+        corner = math.hypot(max(foot / 2 - r, 0), max(w / 2 - r, 0))
+        assert wide < corner or corner + wide <= r, "le trou touche un arrondi"
     depth = min(BEFORE_NUT + m + PLAY + 3.0, reach - 1.5) if nut else reach - 2.0
     v -= 2 * math.pi * rh * rh * depth
-    info = {"c": c, "w": w, "depth": depth, "hole": hole, "d": d, "s": s, "m": m, "nut": nut}
+    idepth = il + INSERT_ROOM
+    if ins:
+        v -= 2 * math.pi * (ih * ih / 4 - rh * rh) * idepth
+    info = {"c": c, "w": w, "depth": depth, "hole": hole, "d": d, "s": s, "m": m, "nut": nut, "ins": ins, "ih": ih, "idepth": idepth}
     if nut:
         flats, corners = s + PLAY, (s + PLAY) / COS30
         floor = w / 2 - corners / 2
@@ -124,6 +134,11 @@ def pull_tests(p, info):
             labels.append("la vis passe sans toucher")
             tests.append(rod(info["s"] / 2, [x, BEFORE_NUT + 0.01, w / 2], [0, 1, 0], info["m"]))
             labels.append("l'écrou (son cercle sur plat) entre sans toucher")
+        elif info["ins"]:
+            tests.append(rod(info["ih"] / 2 - 0.01, [x, -5, w / 2], [0, 1, 0], info["idepth"] + 5 - 0.1))
+            labels.append("le trou de l'insert est libre")
+            tests.append(rod(info["d"] / 2, [x, -5, w / 2], [0, 1, 0], depth + 5 - 0.1))
+            labels.append("la vis passe sans toucher")
         else:
             tests.append(rod(info["hole"] / 2 - 0.01, [x, -5, w / 2], [0, 1, 0], depth + 5 - 0.1))
             labels.append("le trou est libre sur toute sa profondeur")
@@ -134,12 +149,13 @@ def pull_tests(p, info):
 
 def knob(p):
     d, pitch, s, m, _ = THREADS[p["screw"]]
-    nut = p["hold"] == "nut"
+    nut, ins = p["hold"] == "nut", p["hold"] == "insert"
+    od, il, ih = INSERTS[p["screw"]]
     R, H = p["knob_d"] / 2, p["knob_h"]
     rt = min(R * 0.35, H / 3, 5.0)
     pts = [(0.0, 0.0)]
     if p["knob_shape"] == "mushroom":
-        need = ((s + PLAY) / COS30 / 2 + WALL) if nut else (d / 2 + 3.0)
+        need = ((s + PLAY) / COS30 / 2 + WALL) if nut else (od / 2 + WALL) if ins else (d / 2 + 3.0)
         n = max(2 * R * 0.3, need)
         z1 = H - rt - 2.0 - (R - n)
         pts += [(n + 2.0, 0.0), (n, 2.0), (n, z1), (R, z1 + R - n)]
@@ -153,10 +169,13 @@ def knob(p):
     x2, y2 = np.roll(xs, -1), np.roll(ys, -1)
     cross = xs * y2 - x2 * ys
     v = 2 * math.pi * abs(np.sum((xs + x2) * cross) / 6)
-    hole = d + PLAY if nut else d - pitch
+    hole = d + PLAY if nut or ins else d - pitch
     depth = min(NUT_Z + m + PLAY + 3.0, H - 2.0) if nut else min(H - 2.0, 4 * d)
     v -= math.pi * (hole / 2) ** 2 * depth
-    info = {"H": H, "hole": hole, "depth": depth, "nut": nut, "d": d, "s": s, "m": m}
+    idepth = il + INSERT_ROOM
+    if ins:
+        v -= math.pi * (ih * ih / 4 - hole * hole / 4) * idepth
+    info = {"H": H, "hole": hole, "depth": depth, "nut": nut, "d": d, "s": s, "m": m, "ins": ins, "ih": ih, "idepth": idepth}
     if nut:
         flats, corners, mm = s + PLAY, (s + PLAY) / COS30, m + PLAY
         # La fente, tranche par tranche : le rectangle dans le profil, moins le trou.
@@ -176,6 +195,9 @@ def knob_tests(p, info):
     if info["nut"]:
         tests += [rod(info["d"] / 2, [0, 0, -5], [0, 0, 1], info["depth"] + 5 - 0.1), rod(info["s"] / 2, [0, 0, NUT_Z + 0.01], [0, 0, 1], info["m"])]
         labels += ["la vis passe sans toucher", "l'écrou (son cercle sur plat) entre sans toucher"]
+    elif info["ins"]:
+        tests += [rod(info["ih"] / 2 - 0.01, [0, 0, -5], [0, 0, 1], info["idepth"] + 5 - 0.1), rod(info["d"] / 2, [0, 0, -5], [0, 0, 1], info["depth"] + 5 - 0.1)]
+        labels += ["le trou de l'insert est libre", "la vis passe sans toucher"]
     else:
         tests.append(rod(info["hole"] / 2 - 0.01, [0, 0, -5], [0, 0, 1], info["depth"] + 5 - 0.1))
         labels.append("le trou est libre sur toute sa profondeur")

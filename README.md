@@ -20,9 +20,11 @@ La poignée et le bouton de meuble se fixent par une vis M3, M4 ou M5 venue de d
 - **Vis dans le plastique** : la vis fait son filet dans la pièce. La fenêtre affiche le diamètre du
   trou.
 - **Écrou** : l'écrou se glisse dans une fente. La fenêtre affiche sa taille.
+- **Insert en laiton** : l'insert fileté s'enfonce au fer à souder. La fenêtre affiche sa longueur
+  et le diamètre du trou.
 
 Le plugin refuse les valeurs impossibles et dit quel réglage changer : une poignée trop courte pour
-passer les doigts, une pièce trop petite pour la vis, l'écrou ou l'axe, un trou plus profond que le
+passer les doigts, une pièce trop petite pour la vis, l'écrou, l'insert ou l'axe, un trou plus profond que le
 bouton.
 
 ### Langue
@@ -48,9 +50,11 @@ The handle and the cabinet knob are held by an M3, M4 or M5 screw from behind:
 - **Screw into the plastic**: the screw cuts its own thread in the part. The window shows the hole's
   diameter.
 - **Nut**: the nut slides into a slot. The window shows its size.
+- **Brass insert**: the threaded insert is pressed in with a soldering iron. The window shows its
+  length and the hole's diameter.
 
 The plugin refuses impossible values and says which setting to change: a handle too short to get
-the fingers through, a part too small for the screw, the nut or the shaft, a hole deeper than the
+the fingers through, a part too small for the screw, the nut, the insert or the shaft, a hole deeper than the
 knob.
 
 ### Language

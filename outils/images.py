@@ -2,7 +2,8 @@
 
 - les images des listes (plugins/poignees/pictures/*.png), posées sur une carte claire (512 × 384,
   carte #f4f6f9, bord #c3cdd9) : la pièce en bleu ; pour la tenue de la vis et du bouton de
-  serrage, un quart de la pièce ôté pour montrer l'intérieur, la vis, l'écrou ou la tête en gris ;
+  serrage, un quart de la pièce ôté pour montrer l'intérieur, la vis, l'écrou ou la tête en gris,
+  l'insert couleur laiton ;
   aucun texte, elles servent dans les deux langues ; toutes sans les traits des arêtes ;
 - l'image de présentation (images/couverture.png) : des poignées et des boutons de couleurs
   différentes.
@@ -22,16 +23,18 @@ CLI, PACKAGE, WORK = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 512, 384
 CARD, EDGE = (0xF4, 0xF6, 0xF9), (0xC3, 0xCD, 0xD9)
-GREY, BLUE = "#b4bec9", "#5aa8e6"
+GREY, BLUE, BRASS = "#b4bec9", "#5aa8e6", "#d4a63a"
 THREADS = {"M3": (3.0, 5.5, 2.4, 2.0), "M4": (4.0, 7.0, 3.2, 2.8), "M5": (5.0, 8.0, 4.7, 3.5), "M6": (6.0, 10.0, 5.2, 4.0), "M8": (8.0, 13.0, 6.8, 5.3), "M10": (10.0, 16.0, 8.4, 6.4)}
 PLAY, NUT_Z = 0.3, 4.0
+INSERTS = {"M3": (4.6, 5.7), "M4": (6.3, 8.1), "M5": (7.1, 9.5)}  # diamètre, longueur
 
 # Chaque liste : ses images, la caméra, et si toutes ont la même échelle.
 LISTS = [
     ({"type-poignee": {"spacing": 64}, "type-bouton": {"kind": "knob"}, "type-serrage": {"kind": "clamp"}, "type-axe": {"kind": "dial"}},
      None, {"yaw": -0.6, "pitch": 0.55}, False),
     ({"section-plate": {"spacing": 64, "section": "flat"}, "section-arrondie": {"spacing": 64}}, None, {"yaw": -0.45, "pitch": 0.6}, True),
-    ({"tenue-plastique": {"kind": "knob", "knob_d": 26, "knob_h": 22}, "tenue-ecrou": {"kind": "knob", "knob_d": 26, "knob_h": 22, "hold": "nut"}},
+    ({"tenue-plastique": {"kind": "knob", "knob_d": 26, "knob_h": 22}, "tenue-ecrou": {"kind": "knob", "knob_d": 26, "knob_h": 22, "hold": "nut"},
+      "tenue-insert": {"kind": "knob", "knob_d": 26, "knob_h": 22, "hold": "insert"}},
      "knob", {"yaw": -0.85, "pitch": 0.3}, True),
     ({"bouton-rond": {"kind": "knob"}, "bouton-champignon": {"kind": "knob", "knob_shape": "mushroom"}}, None, {"yaw": -0.6, "pitch": 0.35}, True),
     ({"serrage-tete": {"kind": "clamp", "clamp_grip": "plain"}, "serrage-ecrou": {"kind": "clamp", "clamp_grip": "plain", "clamp_hold": "nut"}},
@@ -72,7 +75,7 @@ def cli(*args):
 
 
 def colour_of(name, colour):
-    return GREY if name.startswith("Objet") else colour
+    return BRASS if name.startswith("Laiton") else GREY if name.startswith("Objet") else colour
 
 
 def snapshot(design, raw, args, colours):
@@ -168,9 +171,24 @@ def cutaway(design, params, kind):
         if p["hold"] == "nut":
             depth = min(NUT_Z + m + PLAY + 3.0, Hk - 2.0)
             commands += hexprism("ecrou", s, NUT_Z + 0.15, m)
+        elif p["hold"] == "insert":
+            depth = min(Hk - 2.0, 4 * d)
+            od, il = INSERTS[p["screw"]]
+            # L'insert, entier, couleur laiton, au ras du dessous : un fût et trois crans, percé
+            # au diamètre de la vis.
+            body = "Laiton insert"
+            commands.append({"command": "solid.cylinder", "params": {"diameter": od - 0.9, "height": il, "axis": "Z", "base": [0, 0, 0], "operation": "new", "body_name": body}})
+            for i, z in enumerate((0.0, il / 2 - 0.9, il - 1.8)):
+                commands.append({"command": "solid.cylinder", "params": {"diameter": od, "height": 1.8, "axis": "Z", "base": [0, 0, round(z, 4)], "operation": "join", "targets": [body], "name": f"cran {i + 1}"}})
+            commands.append({"command": "solid.cylinder", "params": {"diameter": d, "height": il + 2, "axis": "Z", "base": [0, 0, -1], "operation": "cut", "targets": [body], "name": "alésage"}})
         else:
             depth = min(Hk - 2.0, 4 * d)
         commands += [cylinder("vis", d, -8, depth - 0.5), cylinder("tete", 2 * d, -11, -8), threads(d, -4)]
+        if p["hold"] == "insert":
+            # La vis s'arrête sous l'insert, pour le laisser voir.
+            commands[-3] = cylinder("vis", d, -8, -1.5)
+            commands[-2] = cylinder("tete", 2 * d, -11, -8)
+            commands[-1] = threads(d, -4)
     else:
         d, s, m, k = THREADS[p["clamp_size"]]
         Hc = p["clamp_h"]
@@ -187,8 +205,10 @@ def cutaway(design, params, kind):
     return out
 
 
-def pictures():
+def pictures(only=None):
     for cases, cut, camera, same in LISTS:
+        if only and not any(n.startswith(only) for n in cases):
+            continue
         render(cases, cut, camera, same)
 
 
@@ -291,6 +311,10 @@ def cover():
 
 if __name__ == "__main__":
     WORK.mkdir(parents=True, exist_ok=True)
-    if "--couverture" not in sys.argv:
+    if "--seules" in sys.argv:
+        pictures(sys.argv[sys.argv.index("--seules") + 1])
+    elif "--couverture" not in sys.argv:
         pictures()
-    cover()
+        cover()
+    else:
+        cover()

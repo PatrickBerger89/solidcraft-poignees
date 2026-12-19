@@ -1,0 +1,12 @@
+{
+  "entry": "poignee",
+  "description": "bouton-insert-m3",
+  "params": {
+    "kind": "knob",
+    "hold": "insert",
+    "screw": "M3",
+    "knob_d": 16,
+    "knob_h": 12
+  },
+  "expect": {}
+}

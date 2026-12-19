@@ -1,0 +1,12 @@
+{
+  "entry": "poignee",
+  "description": "poignee-insert-m5-plate",
+  "params": {
+    "hold": "insert",
+    "screw": "M5",
+    "section": "flat",
+    "spacing": 64,
+    "room": 15
+  },
+  "expect": {}
+}

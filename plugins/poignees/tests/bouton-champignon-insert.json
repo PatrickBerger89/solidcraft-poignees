@@ -1,0 +1,13 @@
+{
+  "entry": "poignee",
+  "description": "bouton-champignon-insert",
+  "params": {
+    "kind": "knob",
+    "knob_shape": "mushroom",
+    "hold": "insert",
+    "screw": "M5",
+    "knob_d": 28,
+    "knob_h": 24
+  },
+  "expect": {}
+}

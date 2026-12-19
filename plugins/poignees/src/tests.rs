@@ -87,6 +87,20 @@ fn poignee_a_ecrou() {
 }
 
 #[test]
+fn inserts() {
+    let (h, out) = built(json!({"hold": "insert"}));
+    assert_eq!(out["screw"]["hint"], "Insert M4 de 8,1 mm de long, trou de 5,6 mm");
+    assert_eq!(out["screw"]["hole_mm"], 5.6);
+    assert_eq!(named(&h, "solid.hole"), ["Poignée 96 mm trou de l'insert 1", "Poignée 96 mm trou 1", "Poignée 96 mm trou de l'insert 2", "Poignée 96 mm trou 2"]);
+    let holes: Vec<&Value> = h.calls.iter().filter(|(c, _)| c == "solid.hole").map(|(_, a)| a).collect();
+    assert_eq!((holes[0]["diameter"].clone(), holes[0]["depth"].clone()), (json!(5.6), json!(9.1)));
+    assert_eq!((holes[1]["diameter"].clone(), holes[1]["depth"].clone()), (json!(4.3), json!(31.0)));
+    let (h, out) = built(json!({"lang": "en", "kind_en": "knob", "hold_en": "insert", "screw_en": "M3"}));
+    assert_eq!(out["screw"]["hint"], "M3 insert 5.7 mm long, 4 mm hole");
+    assert_eq!(named(&h, "solid.hole"), ["Knob 30 mm insert hole", "Knob 30 mm hole"]);
+}
+
+#[test]
 fn boutons() {
     let (h, out) = built(json!({"kind": "knob", "knob_shape": "mushroom", "hold": "nut"}));
     assert_eq!(out["part"], "Bouton 30 mm");
@@ -110,6 +124,9 @@ fn refus() {
         (json!({"hold": "nut", "width": 8}), "width", "au moins 10,5 mm pour cet écrou"),
         (json!({"kind": "knob", "hold": "nut", "screw": "M5", "knob_d": 12}), "knob_d", "au moins 13,6 mm pour cet écrou"),
         (json!({"kind": "knob", "knob_h": 8}), "knob_h", "au moins 10 mm pour cette vis"),
+        (json!({"hold": "insert", "screw": "M5", "width": 10}), "width", "au moins 11,1 mm pour cet insert"),
+        (json!({"kind": "knob", "hold": "insert", "knob_h": 11}), "knob_h", "au moins 12,1 mm pour cet insert"),
+        (json!({"kind": "knob", "hold": "insert", "screw": "M5", "knob_d": 11}), "knob_d", "au moins 11,1 mm pour cet insert"),
         (json!({"kind": "clamp", "clamp_size": "M10", "clamp_d": 20}), "clamp_d", "au moins 31,1 mm pour cette tête"),
         (json!({"kind": "dial", "depth": 20}), "depth", "13,5 mm au plus pour cette hauteur"),
         (json!({"lang": "en", "kind_en": "dial", "depth_en": 20}), "depth_en", "13.5 mm at most for this height"),

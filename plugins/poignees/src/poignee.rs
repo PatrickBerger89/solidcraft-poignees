@@ -12,7 +12,8 @@
 //! - Bouton d'axe : un disque moleté ou lisse, percé par-dessous pour un axe rond ou en D, un trait
 //!   de repère sur le dessus du côté du plat.
 //!
-//! Rien n'est fileté : la vis fait son filet dans le plastique, ou tient dans un écrou.
+//! Rien n'est fileté : la vis fait son filet dans le plastique, ou tient dans un écrou ou dans un
+//! insert en laiton enfoncé au fer à souder.
 
 use crate::formulaire::{round, round4, Spec};
 use crate::forme::{extrude, Op};
@@ -34,6 +35,11 @@ pub const THREADS: [(&str, f64, f64, f64, f64, f64); 6] = [
     ("M8", 8.0, 1.25, 13.0, 6.8, 5.3),
     ("M10", 10.0, 1.5, 16.0, 8.4, 6.4),
 ];
+/// Les inserts en laiton à enfoncer à chaud, du côté de la vis : longueur et trou conseillé, en mm
+/// (M3, M4, M5 ; les tailles courantes).
+pub const INSERTS: [(f64, f64, f64); 3] = [(4.6, 5.7, 4.0), (6.3, 8.1, 5.6), (7.1, 9.5, 6.4)];
+/// Le trou d'un insert dépasse sa longueur de tant, pour la matière qu'il repousse, en mm.
+pub const INSERT_ROOM: f64 = 1.0;
 /// Le jeu d'un trou de vis et d'un logement d'écrou ou de tête, en mm.
 pub const PLAY: f64 = 0.3;
 /// Le jeu d'un trou d'axe, serré, en mm.
@@ -81,13 +87,15 @@ const KINDS_EN: [Opt; 4] = [
 ];
 const SECTIONS_FR: [Opt; 2] = [opt("flat", "Plate").image("pictures/section-plate.png"), opt("round", "Arrondie").image("pictures/section-arrondie.png")];
 const SECTIONS_EN: [Opt; 2] = [opt("flat", "Flat").image("pictures/section-plate.png"), opt("round", "Rounded").image("pictures/section-arrondie.png")];
-const HOLDS_FR: [Opt; 2] = [
+const HOLDS_FR: [Opt; 3] = [
     opt("plastic", "Vis dans le plastique").image("pictures/tenue-plastique.png").tip("La vis fait son filet dans la pièce."),
     opt("nut", "Écrou").image("pictures/tenue-ecrou.png").tip("L'écrou se glisse dans une fente."),
+    opt("insert", "Insert en laiton").image("pictures/tenue-insert.png").tip("Enfoncé au fer à souder."),
 ];
-const HOLDS_EN: [Opt; 2] = [
+const HOLDS_EN: [Opt; 3] = [
     opt("plastic", "Screw into the plastic").image("pictures/tenue-plastique.png").tip("The screw cuts its own thread in the part."),
     opt("nut", "Nut").image("pictures/tenue-ecrou.png").tip("The nut slides into a slot."),
+    opt("insert", "Brass insert").image("pictures/tenue-insert.png").tip("Pressed in with a soldering iron."),
 ];
 const KNOBS_FR: [Opt; 2] = [opt("round", "Rond").image("pictures/bouton-rond.png"), opt("mushroom", "Champignon").image("pictures/bouton-champignon.png")];
 const KNOBS_EN: [Opt; 2] = [opt("round", "Round").image("pictures/bouton-rond.png"), opt("mushroom", "Mushroom").image("pictures/bouton-champignon.png")];
@@ -167,6 +175,7 @@ pub struct Plan {
     // Poignée et bouton de meuble.
     pub screw: usize,
     pub nut: bool,
+    pub insert: bool,
     pub mushroom: bool,
     // Boutons : diamètre et hauteur.
     pub d: f64,
@@ -209,11 +218,46 @@ impl Plan {
     pub fn nut_m(&self) -> f64 {
         self.thread().4 + PLAY
     }
+    /// L'insert de la vis par derrière : diamètre, longueur, trou.
+    pub fn insert_size(&self) -> (f64, f64, f64) {
+        INSERTS[self.screw.min(2)]
+    }
+    /// La profondeur du trou de l'insert.
+    pub fn insert_depth(&self) -> f64 {
+        self.insert_size().1 + INSERT_ROOM
+    }
+    /// Le trou par derrière, à l'entrée : celui de l'insert, le passage de la vis pour un écrou, ou
+    /// celui où la vis fait son filet.
+    pub fn entry_hole(&self) -> f64 {
+        if self.insert {
+            self.insert_size().2
+        } else if self.nut {
+            self.pass()
+        } else {
+            self.bite()
+        }
+    }
+    /// Le rayon de matière à garder autour de la vis, de l'insert ou de l'écrou (sur angles).
+    pub fn rim(&self) -> f64 {
+        if self.nut {
+            self.nut_hex().1 / 2.0 + WALL
+        } else if self.insert {
+            self.insert_size().0 / 2.0 + WALL
+        } else {
+            self.thread().1 / 2.0 + 3.0
+        }
+    }
 
     // Poignée.
     /// La longueur d'un pied le long de X.
     pub fn foot(&self) -> f64 {
-        let need = if self.nut { self.nut_hex().0 + 2.0 * WALL } else { self.thread().1 + 2.0 * 3.0 };
+        let need = if self.nut {
+            self.nut_hex().0 + 2.0 * WALL
+        } else if self.insert {
+            self.insert_size().0 + 2.0 * WALL
+        } else {
+            self.thread().1 + 2.0 * 3.0
+        };
         need.max(12.0)
     }
     /// La saillie de la poignée : la place pour les doigts et la barre.
@@ -264,8 +308,7 @@ impl Plan {
     }
     /// Le rayon du col du champignon.
     pub fn neck(&self) -> f64 {
-        let need = if self.nut { self.nut_hex().1 / 2.0 + WALL } else { self.thread().1 / 2.0 + 3.0 };
-        (self.d * 0.3).max(need)
+        (self.d * 0.3).max(self.rim())
     }
     /// Champignon : l'évasement du pied du col.
     pub fn flare(&self) -> f64 {
@@ -394,6 +437,7 @@ pub fn plan(p: &Params, l: Lang) -> Result<Plan, Failure> {
         rounded: p.choice("section") == "round",
         screw: index(p.choice("screw")),
         nut: p.choice("hold") == "nut",
+        insert: p.choice("hold") == "insert",
         mushroom: p.choice("knob_shape") == "mushroom",
         d,
         h,
@@ -410,7 +454,13 @@ pub fn plan(p: &Params, l: Lang) -> Result<Plan, Failure> {
     let down = |x: f64| (x * 10.0 + 1e-6).floor() / 10.0;
     let no = |key: &'static str, fr: String, en: String| Err(Failure::Input(key, if l == Lang::Fr { fr } else { en }));
     let least = |key: &'static str, x: f64, fr: &str, en: &str| no(key, format!("au moins {} mm {fr}", n(up(x))), format!("at least {} mm {en}", n(up(x))));
-    let (for_fr, for_en) = if plan.nut { ("pour cet écrou", "for this nut") } else { ("pour cette vis", "for this screw") };
+    let (for_fr, for_en) = if plan.nut {
+        ("pour cet écrou", "for this nut")
+    } else if plan.insert {
+        ("pour cet insert", "for this insert")
+    } else {
+        ("pour cette vis", "for this screw")
+    };
     match kind {
         Kind::Pull => {
             let need = plan.foot() + 30.0;
@@ -426,12 +476,15 @@ pub fn plan(p: &Params, l: Lang) -> Result<Plan, Failure> {
                 if plan.room < need - 1e-9 {
                     return least("room", need, for_fr, for_en);
                 }
-            } else if plan.width < plan.thread().1 + 2.0 * WALL - 1e-9 {
-                return least("width", plan.thread().1 + 2.0 * WALL, for_fr, for_en);
+            } else {
+                let need = if plan.insert { plan.insert_size().0 + 2.0 * WALL } else { plan.thread().1 + 2.0 * WALL };
+                if plan.width < need - 1e-9 {
+                    return least("width", need, for_fr, for_en);
+                }
             }
         }
         Kind::Knob => {
-            let rim = if plan.nut { plan.nut_hex().1 / 2.0 + WALL } else { plan.thread().1 / 2.0 + 3.0 };
+            let rim = plan.rim();
             if plan.mushroom {
                 let wide = |t: &Plan| t.d >= 2.0 * (t.neck() + 3.0) - 1e-9;
                 if !wide(&plan) {
@@ -444,7 +497,13 @@ pub fn plan(p: &Params, l: Lang) -> Result<Plan, Failure> {
             } else if plan.d < 2.0 * rim - 1e-9 {
                 return least("knob_d", 2.0 * rim, for_fr, for_en);
             }
-            let need = if plan.nut { NUT_Z + plan.nut_m() + 3.0 } else { 2.0 * plan.thread().1 + 2.0 };
+            let need = if plan.nut {
+                NUT_Z + plan.nut_m() + 3.0
+            } else if plan.insert {
+                plan.insert_depth() + 3.0
+            } else {
+                2.0 * plan.thread().1 + 2.0
+            };
             if plan.h < need - 1e-9 {
                 return least("knob_h", need, for_fr, for_en);
             }
@@ -498,6 +557,13 @@ pub fn adjust(_: &mut Map<String, Value>) -> Vec<&'static str> {
 pub fn hold_text(plan: &Plan, l: Lang) -> String {
     let n = |x: f64| l.n(x);
     let (name, _, _, s, m, k) = plan.thread();
+    if plan.insert && matches!(plan.kind, Kind::Pull | Kind::Knob) {
+        let (_, len, hole) = plan.insert_size();
+        return match l {
+            Lang::Fr => format!("Insert {name} de {} mm de long, trou de {} mm", n(len), n(hole)),
+            Lang::En => format!("{name} insert {} mm long, {} mm hole", n(len), n(hole)),
+        };
+    }
     match (plan.kind, plan.nut || plan.on_nut, l) {
         (Kind::Clamp, false, Lang::Fr) => format!("Tête de {} mm sur plat, {} mm de haut", n(s), n(k)),
         (Kind::Clamp, false, Lang::En) => format!("Head {} mm across flats, {} mm high", n(s), n(k)),
@@ -551,10 +617,18 @@ pub fn build(host: &mut dyn Host, values: &Value) -> Result<Value, Failure> {
             let c = plan.spacing / 2.0;
             for (i, x) in [-c, c].into_iter().enumerate() {
                 let at = run.world([round4(x), 0.0, round4(w / 2.0)]);
-                let hole = if plan.nut { plan.pass() } else { plan.bite() };
+                let along = run.world_direction([0.0, 1.0, 0.0]);
+                if plan.insert {
+                    run.feature(
+                        "solid.hole",
+                        json!({"position": at, "direction": along, "diameter": round4(plan.entry_hole()), "depth": round4(plan.insert_depth()),
+                               "targets": [body], "name": named(&format!("{} {}", l.t("trou de l'insert", "insert hole"), i + 1))}),
+                    )?;
+                }
+                let hole = if plan.insert { plan.pass() } else { plan.entry_hole() };
                 run.feature(
                     "solid.hole",
-                    json!({"position": at, "direction": run.world_direction([0.0, 1.0, 0.0]), "diameter": round4(hole), "depth": round4(plan.pull_depth()),
+                    json!({"position": at, "direction": along, "diameter": round4(hole), "depth": round4(plan.pull_depth()),
                            "targets": [body], "name": named(&format!("{} {}", l.t("trou", "hole"), i + 1))}),
                 )?;
                 if plan.nut {
@@ -572,8 +646,15 @@ pub fn build(host: &mut dyn Host, values: &Value) -> Result<Value, Failure> {
             let axis = json!({"origin": run.world([0.0, 0.0, 0.0]), "dir": up(&run)});
             run.feature("solid.revolve", json!({"sketch": sketch, "axis": axis, "operation": "new", "body_name": part, "name": named(l.t("profil", "profile"))}))?;
             let body = run.body();
-            let hole = if plan.nut { plan.pass() } else { plan.bite() };
             let at = run.world([0.0, 0.0, 0.0]);
+            if plan.insert {
+                run.feature(
+                    "solid.hole",
+                    json!({"position": at, "direction": up(&run), "diameter": round4(plan.entry_hole()), "depth": round4(plan.insert_depth()),
+                           "targets": [body], "name": named(l.t("trou de l'insert", "insert hole"))}),
+                )?;
+            }
+            let hole = if plan.insert { plan.pass() } else { plan.entry_hole() };
             run.feature(
                 "solid.hole",
                 json!({"position": at, "direction": up(&run), "diameter": round4(hole), "depth": round4(plan.knob_depth()), "targets": [body], "name": named(l.t("trou", "hole"))}),
@@ -630,7 +711,7 @@ pub fn build(host: &mut dyn Host, values: &Value) -> Result<Value, Failure> {
     }
     match plan.kind {
         Kind::Pull | Kind::Knob => {
-            out["screw"] = json!({"thread": plan.thread().0, "nut": plan.nut, "hole_mm": round(if plan.nut { plan.pass() } else { plan.bite() }), "hint": hold_text(&plan, l)});
+            out["screw"] = json!({"thread": plan.thread().0, "nut": plan.nut, "insert": plan.insert, "hole_mm": round(plan.entry_hole()), "hint": hold_text(&plan, l)});
         }
         _ => {}
     }
