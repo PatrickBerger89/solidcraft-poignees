@@ -3,7 +3,7 @@
   "id": "poignees",
   "name": "Poignées et boutons / Handles and knobs",
   "kind": "plugin",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "licence": "MIT",
   "min_app_version": "0.51.0",
   "summary": "Drawer handles, cabinet knobs, clamping knobs for a screw head or a nut, and shaft knobs for a round or D shaft.",
@@ -29,7 +29,7 @@
   ],
   "files": [
     {
-      "asset": "poignees-1.1.1.zip",
+      "asset": "poignees-1.1.2.zip",
       "role": "package"
     },
     {
